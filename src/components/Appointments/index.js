@@ -6,21 +6,23 @@ import AppointmentItem from '../AppointmentItem'
 
 import './index.css'
 
-const AppointmentList = []
 class Appointments extends Component {
   state = {
-    AppointmentListState: AppointmentList,
+    AppointmentListState: [],
+    starredOnly: false,
     title: '',
-    date: 'dd/mm/yyyy',
+    date: '',
   }
 
   onAddAppointment = event => {
     event.preventDefault()
     const {title, date} = this.state
+    const appointmentTitle = title.trim()
+    if (!appointmentTitle || !date) return
     const newRecord = {
       id: uuidv4(),
-      title,
-      date,
+      title: appointmentTitle,
+      date: format(new Date(date + 'T00:00:00'), 'dd MMMM yyyy, EEEE'),
       isStar: false,
     }
     this.setState(prevState => ({
@@ -31,11 +33,7 @@ class Appointments extends Component {
   }
 
   onChangetoFav = () => {
-    const {AppointmentListState} = this.state
-    const filterdItems = AppointmentListState.filter(
-      eachitem => eachitem.isStar,
-    )
-    this.setState({AppointmentListState: filterdItems})
+    this.setState(prevState => ({starredOnly: !prevState.starredOnly}))
   }
 
   onChangetitle = event => {
@@ -43,20 +41,13 @@ class Appointments extends Component {
   }
 
   onChangeDate = event => {
-    const date = event.target.value
-    const newDate = date.split('-')
-    const year = newDate[0]
-    const month = newDate[1]
-    const day = newDate[2]
-    const finaldate = format(new Date(year, day, month), 'dd MMMM yyyy, EEEE')
-    this.setState({date: finaldate})
+    this.setState({date: event.target.value})
   }
 
   toggleIsFavorite = id => {
     this.setState(prevState => ({
       AppointmentListState: prevState.AppointmentListState.map(eachContact => {
         if (id === eachContact.id) {
-          //   eachContact.isFavorite = !eachContact.isFavorite
           return {...eachContact, isStar: !eachContact.isStar}
         }
         return eachContact
@@ -65,8 +56,10 @@ class Appointments extends Component {
   }
 
   render() {
-    const {AppointmentListState, title, date} = this.state
-    console.log(title)
+    const {AppointmentListState, title, date, starredOnly} = this.state
+    const appointments = starredOnly
+      ? AppointmentListState.filter(item => item.isStar)
+      : AppointmentListState
 
     return (
       <div className="topbg">
@@ -74,11 +67,12 @@ class Appointments extends Component {
           <div className="cardtop">
             <div>
               <h1>Add Appointment</h1>
-              <div className="inputcard">
+              <form className="inputcard" onSubmit={this.onAddAppointment}>
                 <label htmlFor="titleid">Title</label>
                 <input
                   id="titleid"
                   placeholder="Title"
+                  required
                   value={title}
                   onChange={this.onChangetitle}
                 />
@@ -86,19 +80,19 @@ class Appointments extends Component {
                 <input
                   id="dateid"
                   type="date"
+                  required
                   value={date}
                   onChange={this.onChangeDate}
                 />
                 <div>
                   <button
                     className="sdv"
-                    onClick={this.onAddAppointment}
-                    type="button"
+                    type="submit"
                   >
                     Add
                   </button>
                 </div>
-              </div>
+              </form>
             </div>
             <div>
               <img
@@ -113,6 +107,7 @@ class Appointments extends Component {
             <button
               type="button"
               onClick={this.onChangetoFav}
+              aria-pressed={starredOnly}
               className="staredbtn"
             >
               Starred
@@ -120,7 +115,7 @@ class Appointments extends Component {
           </div>
           <div>
             <ul className="inarow">
-              {AppointmentListState.map(eachItem => (
+              {appointments.map(eachItem => (
                 <AppointmentItem
                   toggleIsFavorite={this.toggleIsFavorite}
                   key={eachItem.id}
